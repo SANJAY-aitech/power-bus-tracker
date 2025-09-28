@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Power Bus Tracking</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+    <!-- Landing Page Header -->
+    <div id="landingHeader" style="position: fixed; top: 0; left: 0; right: 0; z-index: 1001; background: #2ecc40; padding: 1rem; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+    
+        <div id="headerImage" style="margin-top: 0.5rem; height: 80px; background: #27ae60; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff;">
+           <span><h1 style="color: #fff; margin: 0; font-size: 3.8rem;">Power Bus Tracker</h1></span>
+        </div>
+    </div>
+    
+    <!-- Large Centered Login Card with Tabs -->
+    <div id="mainLoginCard" style="display: flex; align-items: center; justify-content: center; position: fixed; z-index: 1000; background: #d0ffd6; width: 100vw; height: 100vh; top: 0; left: 0;">
+        <div id="loginCardInner" style="background: #fff; padding: 2rem 2rem; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); min-width: 380px; max-width: 90vw; text-align: center; transition: background 0.3s;">
+            <div style="display: flex; justify-content: center; margin-bottom: 2.5rem;">
+                <button id="userTabBtn" class="login-tab-btn active">User</button>
+                <button id="driverTabBtn" class="login-tab-btn">Driver</button>
+            </div>
+            <div id="loginRoleIcon" style="font-size: 2.8rem; margin-bottom: 0.5rem;"></div>
+            <h2 id="loginRoleHeading" style="color: #00bcd4; font-size: 2rem; margin-bottom: 2rem;">User Login</h2>
+            <div id="loginFormFields">
+                <div style="margin-bottom: 1.5rem;">
+                    <input type="text" id="loginUsername" class="form-control" placeholder="Username" style="width: 100%; font-size: 1.2rem; padding: 1.1rem; border-radius: 10px; border: none;">
+                </div>
+                <div style="margin-bottom: 1.5rem;">
+                    <input type="password" id="loginPassword" class="form-control" placeholder="Password" style="width: 100%; font-size: 1.2rem; padding: 1.1rem; border-radius: 10px; border: none;">
+                </div>
+                <button id="mainLoginBtn" style="width: 100%; background: #00bcd4; color: #fff; font-size: 1.3rem; padding: 1.1rem 0; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; transition: background 0.3s;">Login</button>
+                <div id="mainLoginError" style="color: #ff5252; margin-top: 1rem; display: none; font-size: 1.1rem;">Invalid credentials. Try again.</div>
+            </div>
+        </div>
+    </div>
+    <div class="app-container" style="display: none;">
+        <!-- App Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <h1 class="app-title">Power Bus Tracking</h1>
+                    <span id="currentUserRole" class="user-role">User Mode</span>
+                </div>
+                <button id="logoutBtn" class="logout-btn">Logout</button>
+            </div>
+        </header>
+
+        <!-- Passenger App Screens -->
+        <div id="passengerApp" class="app-mode active">
+            <!-- Screen 1: Home Page -->
+            <div id="homeScreen" class="screen active">
+                <div class="screen-content">
+                    <div class="home-header">
+                        <h1>Power Bus Tracker</h1>
+                        <p>Track your bus in real-time across Punjab</p>
+                    </div>
+                    <div class="search-section">
+                        <div class="search-bar">
+                            <input type="text" id="searchInput" placeholder="Enter destination stop name (e.g., Rose Garden)..." class="form-control">
+                            <button id="searchBtn" class="btn btn--primary">Find Buses</button>
+                        </div>
+                        
+                        <div id="searchResults" class="search-results hidden">
+                            <div id="busListContainer">
+                                <!-- Bus cards will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cities-section">
+                        <h3>Quick City Access</h3>
+                        <div class="cities-grid">
+                            <button class="city-btn" data-city="Ludhiana">Ludhiana</button>
+                            <button class="city-btn" data-city="Jalandhar">Jalandhar</button>
+                            <button class="city-btn" data-city="Amritsar">Amritsar</button>
+                            <button class="city-btn" data-city="Patiala">Patiala</button>
+                            <button class="city-btn" data-city="Bathinda">Bathinda</button>
+                            <button class="city-btn" data-city="Moga">Moga</button>
+                        </div>
+                    </div>
+
+                    <div id="cityResults" class="city-results hidden">
+                        <!-- City-based results will be shown here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 2: Live Tracking -->
+            <div id="liveTrackingScreen" class="screen">
+                <div class="screen-content">
+                    <h2>Live Bus Tracking</h2>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Select Bus:</label>
+                        <select id="trackingBusSelect" class="form-control">
+                            <option value="">Choose a bus...</option>
+                            <option value="BUS001">BUS001 (Route R123)</option>
+                            <option value="BUS002">BUS002 (Route R123 Express)</option>
+                            <option value="BUS003">BUS003 (Route R124)</option>
+                            <option value="BUS004">BUS004 (Route R125)</option>
+                        </select>
+                    </div>
+
+                        <div id="liveStatus" class="live-status hidden">
+                            <div class="status-card">
+                                <div class="status-header">
+                                    <h3><span id="selectedBusId"></span> Status</h3>
+                                    <div class="last-updated">Last updated: <span id="lastUpdated"></span></div>
+                                </div>
+
+                                <div class="status-info">
+                                    <div class="status-item">
+                                        <span class="status-label">Current Stop:</span>
+                                        <span id="currentStop" class="status-value"></span>
+                                    </div>
+                                    <div class="status-item">
+                                        <span class="status-label">Next Stop:</span>
+                                        <span id="nextStop" class="status-value"></span>
+                                    </div>
+                                    <div class="status-item">
+                                        <span class="status-label">ETA:</span>
+                                        <span id="eta" class="status-value"></span>
+                                    </div>
+                                    <div class="status-item">
+                                        <span class="status-label">Crowd Level:</span>
+                                        <span id="crowdLevel" class="status-value crowd-indicator"></span>
+                                    </div>
+                                    <div class="status-item" id="emergencyDisplay" style="display: none;">
+                                        <span class="status-label">Emergency:</span>
+                                        <span id="emergencyStatus" class="status-value emergency-indicator"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="updatesSection" class="updates-section">
+                                <h4>Real-time Updates</h4>
+                                <div id="busUpdatesList">
+                                    <!-- Updates will be populated here -->
+                                </div>
+                            </div>
+
+                            <div id="map" style="height: 400px; margin-top: 1rem;"></div>
+                        </div>
+
+                    <div class="auto-refresh">
+                        Auto-refreshing every 10 seconds
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 3: Next Stop -->
+            <div id="nextStopScreen" class="screen">
+                <div class="screen-content">
+                    <h2>Next Stops</h2>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Select Bus:</label>
+                        <select id="nextStopBusSelect" class="form-control">
+                            <option value="">Choose a bus...</option>
+                            <option value="BUS001">BUS001 (Route R123)</option>
+                            <option value="BUS002">BUS002 (Route R123 Express)</option>
+                            <option value="BUS003">BUS003 (Route R124)</option>
+                            <option value="BUS004">BUS004 (Route R125)</option>
+                        </select>
+                    </div>
+
+                    <div id="stopsTimeline" class="stops-timeline hidden">
+                        <!-- Timeline will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Screen 4: Settings -->
+            <div id="settingsScreen" class="screen">
+                <div class="screen-content">
+                    <h2>Settings</h2>
+                    
+                    <div class="settings-section">
+                        <h3>Language Selection</h3>
+                        <div class="language-options">
+                            <label class="radio-label">
+                                <input type="radio" name="language" value="English" checked>
+                                <span>English</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="language" value="हिंदी">
+                                <span>हिंदी</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="language" value="ਪੰਜਾਬੀ">
+                                <span>ਪੰਜਾਬੀ</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>Preferences</h3>
+                        <div class="form-group">
+                            <label class="form-label">Home Location:</label>
+                            <select class="form-control">
+                                <option>Select your home location...</option>
+                                <option>Bathinda</option>
+                                <option>Ludhiana</option>
+                                <option>Amritsar</option>
+                                <option>Jalandhar</option>
+                            </select>
+                        </div>
+                        
+                        <div class="preferred-routes">
+                            <label class="form-label">Preferred Routes:</label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="R123">
+                                <span>R123 - Bathinda - Rampura</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="R124">
+                                <span>R124 - Ludhiana - Moga</span>
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="R125">
+                                <span>R125 - Amritsar - Jalandhar</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>Feedback</h3>
+                        <button class="btn btn--outline btn--full-width mb-8">Lodge Complaint</button>
+                        <button class="btn btn--outline btn--full-width">Submit Feedback</button>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>About</h3>
+                        <p>Power Bus Tracking v1.0.0</p>
+                        <p>Bus Tracking System</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation for Passenger App -->
+            <nav class="bottom-nav passenger-nav">
+                <button class="nav-btn active" data-screen="homeScreen">
+                    <span class="nav-label">Home</span>
+                </button>
+                <button class="nav-btn" data-screen="liveTrackingScreen">
+                    <span class="nav-label">Live</span>
+                </button>
+                <button class="nav-btn" data-screen="nextStopScreen">
+                    <span class="nav-label">Next</span>
+                </button>
+                <button class="nav-btn" data-screen="settingsScreen">
+                    <span class="nav-label">Settings</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Driver/Admin App Screens -->
+        <div id="driverApp" class="app-mode">
+            <!-- Driver Screen 1: Admin Home -->
+            <div id="adminHomeScreen" class="screen active">
+                <div class="screen-content">
+                    <h2>Driver Dashboard</h2>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Driver ID:</label>
+                        <input type="text" id="driverId" placeholder="Enter Driver ID" class="form-control">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Route ID:</label>
+                        <input type="text" id="routeId" placeholder="Enter Route ID" class="form-control">
+                    </div>
+
+                    <div class="admin-actions">
+                        <button id="startTripBtn" class="btn btn--primary btn--lg btn--full-width mb-16">
+                            Start Trip
+                        </button>
+                        <button id="endTripBtn" class="btn btn--error btn--lg btn--full-width mb-16">
+                            End Trip
+                        </button>
+                    </div>
+
+                    <div class="trip-status">
+                        <div class="status-card">
+                            <h3>Current Trip Status</h3>
+                            <div class="status-item">
+                                <span class="status-label">Status:</span>
+                                <span id="tripStatus" class="status-value">Inactive</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="status-label">Current Location:</span>
+                                <span id="driverLocation" class="status-value">Not Started</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="status-label">Started At:</span>
+                                <span id="tripStartTime" class="status-value">-</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Driver Screen 2: Crowd Reporting -->
+            <div id="crowdReportingScreen" class="screen">
+                <div class="screen-content">
+                    <h2>Crowd Reporting</h2>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Select Bus:</label>
+                        <select id="crowdBusSelect" class="form-control">
+                            <option value="">Choose your bus...</option>
+                            <option value="BUS001">BUS001</option>
+                            <option value="BUS002">BUS002</option>
+                            <option value="BUS003">BUS003</option>
+                            <option value="BUS004">BUS004</option>
+                        </select>
+                    </div>
+
+                    <div class="current-location">
+                        <p><strong>Current Location:</strong> <span id="crowdCurrentLocation">Select bus first</span></p>
+                    </div>
+
+                    <div class="crowd-actions">
+                        <button class="crowd-btn seats-available" data-crowd="SEATS_AVAILABLE">
+                            Seats Available
+                        </button>
+                        <button class="crowd-btn less-crowd" data-crowd="LESS">
+                            Less Crowd
+                        </button>
+                        <button class="crowd-btn moderate-crowd" data-crowd="MODERATE">
+                            Moderate Crowd
+                        </button>
+                        <button class="crowd-btn more-crowd" data-crowd="MORE">
+                            More Crowd
+                        </button>
+                    </div>
+
+                    <div class="action-history">
+                        <h3>Recent Reports</h3>
+                        <div id="crowdHistory" class="history-list">
+                            <p class="no-reports">No recent reports</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Driver Screen 3: Bus Reporting -->
+            <div id="busReportingScreen" class="screen">
+                <div class="screen-content">
+                    <h2>Issue Reporting</h2>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Select Bus:</label>
+                        <select id="issueBusSelect" class="form-control">
+                            <option value="">Choose your bus...</option>
+                            <option value="BUS001">BUS001</option>
+                            <option value="BUS002">BUS002</option>
+                            <option value="BUS003">BUS003</option>
+                            <option value="BUS004">BUS004</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Issue Type:</label>
+                        <select id="issueTypeSelect" class="form-control">
+                            <option value="">Select issue type...</option>
+                            <option value="DELAY">Delay</option>
+                            <option value="TECHNICAL">Technical Problem</option>
+                            <option value="ROUTE_CONCERN">Route Concern</option>
+                            <option value="OTHER">Other Issue</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Priority Level:</label>
+                        <select id="prioritySelect" class="form-control">
+                            <option value="Low">Low</option>
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Description:</label>
+                        <textarea id="issueDescription" placeholder="Describe the issue in detail..." class="form-control" rows="4"></textarea>
+                    </div>
+
+                    <button id="submitIssueBtn" class="btn btn--primary btn--full-width btn--lg">
+                        Submit Issue Report
+                    </button>
+
+                    <div class="recent-reports">
+                        <h3>Recent Reports</h3>
+                        <div id="issueHistory" class="history-list">
+                            <p class="no-reports">No recent reports</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Driver Navigation -->
+            <nav class="bottom-nav driver-nav">
+                <button class="nav-btn active" data-screen="adminHomeScreen">
+                    <span class="nav-label">Home</span>
+                </button>
+                <button class="nav-btn" data-screen="crowdReportingScreen">
+                    <span class="nav-label">Crowd</span>
+                </button>
+                <button class="nav-btn" data-screen="busReportingScreen">
+                    <span class="nav-label">Issues</span>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
